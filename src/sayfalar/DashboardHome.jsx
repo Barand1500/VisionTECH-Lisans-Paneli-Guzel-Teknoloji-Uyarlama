@@ -12,33 +12,50 @@ import { apiGet } from "../yardimcilar/api";
 /* ---- Sayı Sayma Animasyonu Hook'u ---- */
 function useCountUp(hedef, sure = 1200) {
   const [deger, setDeger] = useState(0);
+  const [gorunur, setGorunur] = useState(false);
   const ref = useRef(null);
-  const basladi = useRef(false);
 
   useEffect(() => {
+    const eleman = ref.current;
+    if (!eleman) return;
     const gozlemci = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !basladi.current) {
-          basladi.current = true;
-          const sayi = typeof hedef === "string" ? parseInt(hedef.replace(/\D/g, ""), 10) : hedef;
-          if (isNaN(sayi) || sayi === 0) { setDeger(sayi || 0); return; }
-          const baslangicZamani = performance.now();
-          const animasyon = (simdikiZaman) => {
-            const gecen = simdikiZaman - baslangicZamani;
-            const ilerleme = Math.min(gecen / sure, 1);
-            // easeOutExpo
-            const kolay = ilerleme === 1 ? 1 : 1 - Math.pow(2, -10 * ilerleme);
-            setDeger(Math.round(kolay * sayi));
-            if (ilerleme < 1) requestAnimationFrame(animasyon);
-          };
-          requestAnimationFrame(animasyon);
+        if (entry.isIntersecting) {
+          setGorunur(true);
+          gozlemci.disconnect();
         }
       },
-      { threshold: 0.3 }
+      { threshold: 0.1 }
     );
-    if (ref.current) gozlemci.observe(ref.current);
+    gozlemci.observe(eleman);
     return () => gozlemci.disconnect();
-  }, [hedef, sure]);
+  }, []);
+
+  useEffect(() => {
+    if (!gorunur) return;
+    const ham = typeof hedef === "number" ? hedef : Number(String(hedef ?? "").replace(/[^\d.-]/g, ""));
+    const sayi = Number.isFinite(ham) ? Math.round(ham) : 0;
+
+    let rafId;
+    if (sayi <= 0) {
+      rafId = requestAnimationFrame(() => setDeger(0));
+      return () => cancelAnimationFrame(rafId);
+    }
+
+    const baslangicZamani = performance.now();
+    const animasyon = (simdikiZaman) => {
+      const gecen = simdikiZaman - baslangicZamani;
+      const ilerleme = Math.min(gecen / sure, 1);
+      // easeOutExpo
+      const kolay = ilerleme === 1 ? 1 : 1 - Math.pow(2, -10 * ilerleme);
+      setDeger(Math.round(kolay * sayi));
+      if (ilerleme < 1) {
+        rafId = requestAnimationFrame(animasyon);
+      }
+    };
+    rafId = requestAnimationFrame(animasyon);
+    return () => cancelAnimationFrame(rafId);
+  }, [gorunur, hedef, sure]);
 
   return { deger, ref };
 }

@@ -27,19 +27,19 @@ export function AuthProvider({ children }) {
   const girisYap = async (eposta, sifre) => {
     const yanit = await apiPost("/yetki/giris", { eposta, sifre });
     if (!yanit?.token || !yanit?.kullanici) throw new Error("Giri\u015F yan\u0131t\u0131 ge\u00E7ersiz.");
-    setToken(yanit.token);
-    setKullanici(yanit.kullanici);
     localStorage.setItem("gt_token", yanit.token);
     localStorage.setItem("gt_kullanici", JSON.stringify(yanit.kullanici));
+    setToken(yanit.token);
+    setKullanici(yanit.kullanici);
     return yanit;
   };
 
   const cikisYap = async () => {
     try { await apiPost("/yetki/cikis", {}); } catch { /* tokensiz de temizle */ }
-    setToken(null);
-    setKullanici(null);
     localStorage.removeItem("gt_token");
     localStorage.removeItem("gt_kullanici");
+    setToken(null);
+    setKullanici(null);
   };
 
   return (

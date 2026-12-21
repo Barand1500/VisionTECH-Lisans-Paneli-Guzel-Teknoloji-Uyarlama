@@ -42,3 +42,44 @@
     transform: scale(1) translateY(0);
   }
 }
+
+/* ---- Karanlık Tema Select / Combobox ve Scrollbar Düzeltmesi ---- */
+html.dark select {
+  color-scheme: dark;
+}
+
+html.dark select option {
+  color: #f8fafc;
+  background-color: #0f172a;
+}
+
+html.dark select option:checked {
+  color: #ffffff;
+  background-color: #2563eb;
+}
+
+html.dark,
+html.dark * {
+  scrollbar-color: #334155 #0b1020;
+  scrollbar-width: thin;
+}
+
+html.dark *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html.dark *::-webkit-scrollbar-track {
+  background: #0b1020;
+  border-radius: 8px;
+}
+
+html.dark *::-webkit-scrollbar-thumb {
+  background: #334155;
+  border: 2px solid #0b1020;
+  border-radius: 8px;
+}
+
+html.dark *::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}

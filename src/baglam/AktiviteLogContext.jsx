@@ -6,6 +6,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { apiGet, apiPost, apiDelete } from "../yardimcilar/api";
+import { useAuth } from "./AuthContext";
 
 const AktiviteLogContext = createContext();
 
@@ -40,12 +41,13 @@ const TUR_ETIKETLERI = {
 };
 
 export function AktiviteLogProvider({ children }) {
+  const { token, yukleniyor: authYukleniyor } = useAuth();
   const [loglar, setLoglar] = useState([]);
 
   const loglariYukle = useCallback(async () => {
     // Token yoksa API isteği yapma (login olmadan önce hata önleme)
-    const token = localStorage.getItem("gt_token");
-    if (!token) {
+    const aktifToken = token || localStorage.getItem("gt_token");
+    if (!aktifToken) {
       setLoglar([]);
       return;
     }
@@ -65,9 +67,12 @@ export function AktiviteLogProvider({ children }) {
       console.error("Aktivite loglari yuklenemedi:", e);
       setLoglar([]);
     }
-  }, []);
+  }, [token]);
 
-  useEffect(() => { loglariYukle(); }, [loglariYukle]);
+  useEffect(() => {
+    if (authYukleniyor) return;
+    loglariYukle();
+  }, [authYukleniyor, token, loglariYukle]);
 
   const logSil = async (periyot, baslangic, bitis) => {
     try {

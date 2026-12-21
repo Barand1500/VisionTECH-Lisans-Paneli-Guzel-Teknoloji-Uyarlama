@@ -435,7 +435,7 @@ function BayiMusteriDugumu({ bayi, musteriler, tumLisanslar, genislemis, setGeni
 
 export default function MusterilerPage() {
   const git = useNavigate();
-  const { musteriler, musteriGuncelle, musteriSil, topluSil, topluDurumGuncelle, notlar, notEkle, notSil } = useMusteriler();
+  const { musteriler, musteriGuncelle, musteriSil, topluSil, topluDurumGuncelle, notlar, notEkle, notSil, verileriYukle } = useMusteriler();
   const { logEkle } = useAktiviteLog();
 
   const [arama, setArama] = useState("");
@@ -521,6 +521,10 @@ export default function MusterilerPage() {
   /* Bayi listesi (Düzenle modalında kullanılır) */
   const [bayiListesi, setBayiListesi] = useState([]);
   const [bayiMusterileri, setBayiMusterileri] = useState({});
+
+  useEffect(() => {
+    verileriYukle();
+  }, [verileriYukle]);
 
   useEffect(() => {
     apiGet("/bayiler").then((yanit) => {

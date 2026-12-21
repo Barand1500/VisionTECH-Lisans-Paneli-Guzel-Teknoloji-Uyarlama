@@ -7,10 +7,12 @@
 
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { apiGet, apiPost, apiPut, apiDelete } from "../yardimcilar/api";
+import { useAuth } from "./AuthContext";
 
 const MusteriContext = createContext();
 
 export function MusteriProvider({ children }) {
+  const { token, yukleniyor: authYukleniyor } = useAuth();
   const [musteriler, setMusteriler] = useState([]);
   const [notlar, setNotlar] = useState([]);
   const [yukleniyor, setYukleniyor] = useState(true);
@@ -18,11 +20,15 @@ export function MusteriProvider({ children }) {
   /* ---- Backend'den müşteri ve not verilerini çek ---- */
   const verileriYukle = useCallback(async () => {
     // Token yoksa veri yükleme (login sayfasında sonsuz döngü önleme)
-    const token = localStorage.getItem("gt_token");
-    if (!token) {
+    const aktifToken = token || localStorage.getItem("gt_token");
+    if (!aktifToken) {
+      setMusteriler([]);
+      setNotlar([]);
       setYukleniyor(false);
       return;
     }
+
+    setYukleniyor(true);
     
     try {
       /* Müşteri ve not verilerini ayrı ayrı çek */
@@ -79,9 +85,12 @@ export function MusteriProvider({ children }) {
     } finally {
       setYukleniyor(false);
     }
-  }, []);
+  }, [token]);
 
-  useEffect(() => { verileriYukle(); }, [verileriYukle]);
+  useEffect(() => {
+    if (authYukleniyor) return;
+    verileriYukle();
+  }, [authYukleniyor, token, verileriYukle]);
 
   const musteriEkle = async (musteri) => {
     const govde = {

@@ -8,19 +8,19 @@ router.get("/ozet", hataYakala(async (_req, res) => {
   const [musteriler] = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as toplam FROM musteriler WHERE silinme_tarihi IS NULL`);
   const [aktifBayiler] = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as toplam FROM bayiler WHERE silinme_tarihi IS NULL AND durum = 'aktif'`);
   const [toplamBayiler] = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as toplam FROM bayiler WHERE silinme_tarihi IS NULL`);
-  const [aktifLisanslar] = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as toplam FROM lisanslar WHERE durum = 'aktif'`);
-  const [pasifLisanslar] = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as toplam FROM lisanslar WHERE durum != 'aktif'`);
-  const [suresizLisanslar] = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as toplam FROM lisanslar WHERE durum = 'aktif' AND suresiz = 1`);
-  const [urunler] = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as toplam FROM urunler WHERE aktif = 1`);
+  const [aktifLisanslar] = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as toplam FROM lisanslar WHERE silinme_tarihi IS NULL AND durum = 'aktif'`);
+  const [pasifLisanslar] = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as toplam FROM lisanslar WHERE silinme_tarihi IS NULL AND durum != 'aktif'`);
+  const [suresizLisanslar] = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as toplam FROM lisanslar WHERE silinme_tarihi IS NULL AND durum = 'aktif' AND suresiz = 1`);
+  const [urunler] = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as toplam FROM urunler WHERE silinme_tarihi IS NULL AND aktif = 1`);
 
   const [aylikGelir] = await prisma.$queryRawUnsafe(`
     SELECT COALESCE(SUM(net_tutar), 0) as toplam FROM lisanslar
-    WHERE MONTH(olusturma_tarihi) = MONTH(CURDATE()) AND YEAR(olusturma_tarihi) = YEAR(CURDATE())
+    WHERE silinme_tarihi IS NULL AND MONTH(olusturma_tarihi) = MONTH(CURDATE()) AND YEAR(olusturma_tarihi) = YEAR(CURDATE())
   `);
 
   const [yaklasanLisans] = await prisma.$queryRawUnsafe(`
     SELECT COUNT(*) as toplam FROM lisanslar
-    WHERE durum = 'aktif' AND suresiz = 0 AND bitis_tarihi BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+    WHERE silinme_tarihi IS NULL AND durum = 'aktif' AND suresiz = 0 AND bitis_tarihi BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)
   `);
 
   res.json({
@@ -63,7 +63,7 @@ router.get("/aylik-lisanslar", hataYakala(async (_req, res) => {
     SELECT DATE_FORMAT(olusturma_tarihi, '%Y-%m') as ay, COUNT(*) as sayi,
            COALESCE(SUM(net_tutar), 0) as toplam_tutar
     FROM lisanslar
-    WHERE olusturma_tarihi >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+    WHERE silinme_tarihi IS NULL AND olusturma_tarihi >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
     GROUP BY ay ORDER BY ay ASC
   `);
   res.json({ basarili: true, veri: temizle(rows) });
@@ -94,6 +94,7 @@ router.get("/son-lisanslar", hataYakala(async (_req, res) => {
     FROM lisanslar l
     LEFT JOIN musteriler m ON l.musteri_id = m.id
     LEFT JOIN urunler u ON l.urun_id = u.id
+    WHERE l.silinme_tarihi IS NULL
     ORDER BY l.id DESC LIMIT 10
   `);
   res.json({ basarili: true, veri: temizle(rows) });
@@ -110,7 +111,7 @@ router.get("/yaklasan-lisanslar", hataYakala(async (req, res) => {
     FROM lisanslar l
     LEFT JOIN musteriler m ON l.musteri_id = m.id
     LEFT JOIN urunler u ON l.urun_id = u.id
-    WHERE l.durum = 'aktif' AND l.suresiz = 0 AND l.bitis_tarihi BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ? DAY)
+    WHERE l.silinme_tarihi IS NULL AND l.durum = 'aktif' AND l.suresiz = 0 AND l.bitis_tarihi BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ? DAY)
     ORDER BY l.bitis_tarihi ASC
   `, gun);
   res.json({ basarili: true, veri: temizle(rows) });
